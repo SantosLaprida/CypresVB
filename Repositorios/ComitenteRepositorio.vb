@@ -28,6 +28,7 @@ Public Class ComitenteRepositorio
                         c.CPostal = dr("c_postal").ToString()
                         c.telefono = dr("telefono").ToString()
                         c.Pais = Convert.ToInt32(dr("id_pais"))
+                        c.Email = dr("email").ToString()
                         c.tipo = Convert.ToInt32(dr("tipo"))
                         lista.Add(c)
                     End While
@@ -86,9 +87,9 @@ Public Class ComitenteRepositorio
 
                         Dim sqlInsert As String =
                             "INSERT INTO s_comitentes 
-                            (id_comitente, sigla, comitente, direccion, localidad, c_postal, telefono, id_pais)
+                            (id_comitente, sigla, comitente, direccion, localidad, c_postal, telefono, id_pais, email, tipo)
                             VALUES 
-                            (@id, @sigla, @comitente, @direccion, @localidad, @c_postal, @telefono, @pais)"
+                            (@id, @sigla, @comitente, @direccion, @localidad, @c_postal, @telefono, @pais, @email, @tipo)"
 
                         Using cmd As New MySqlCommand(sqlInsert, cn, tran)
                             cmd.Parameters.AddWithValue("@id", c.Id)
@@ -99,6 +100,8 @@ Public Class ComitenteRepositorio
                             cmd.Parameters.AddWithValue("@c_postal", c.CPostal)
                             cmd.Parameters.AddWithValue("@telefono", c.telefono)
                             cmd.Parameters.AddWithValue("@pais", c.Pais)
+                            cmd.Parameters.AddWithValue("@email", c.Email)
+                            cmd.Parameters.AddWithValue("@tipo", c.tipo)
                             cmd.ExecuteNonQuery()
                         End Using
 
@@ -112,7 +115,9 @@ Public Class ComitenteRepositorio
                             "localidad = @localidad, " &
                             "c_postal = @c_postal, " &
                             "telefono = @telefono, " &
-                            "id_pais = @pais " &
+                            "id_pais = @pais, " &
+                            "email = @email, " &
+                            "tipo = @tipo " &
                             "WHERE id_comitente = @id"
 
                         Using cmd As New MySqlCommand(sqlUpdate, cn, tran)
@@ -123,8 +128,9 @@ Public Class ComitenteRepositorio
                             cmd.Parameters.AddWithValue("@localidad", c.Localidad)
                             cmd.Parameters.AddWithValue("@c_postal", c.CPostal)
                             cmd.Parameters.AddWithValue("@telefono", c.telefono)
-                            cmd.Parameters.AddWithValue("@email", c.Email)
                             cmd.Parameters.AddWithValue("@pais", c.Pais)
+                            cmd.Parameters.AddWithValue("@email", c.Email)
+                            cmd.Parameters.AddWithValue("@tipo", c.tipo)
                             cmd.ExecuteNonQuery()
                         End Using
 

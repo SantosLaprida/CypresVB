@@ -24,6 +24,7 @@ Public Class ProveedorRepositorio
                         c.Nombre = dr("Nombre").ToString()
                         c.Direccion = dr("direccion").ToString()
                         c.Localidad = dr("localidad").ToString()
+                        c.CPostal = dr("c_postal").ToString()
                         c.Provincia = dr("provincia").ToString()
                         c.Pais = Convert.ToInt32(dr("pais"))
                         c.telefono = dr("Telefono").ToString()
@@ -100,15 +101,16 @@ Public Class ProveedorRepositorio
                         ' 🔹 INSERT
                         Dim sqlInsert As String =
                         "INSERT INTO s_proveedor " &
-                        "(id_proveedor, Nombre, direccion, localidad, provincia, pais, telefono, celular, email, cuit, paginaweb, contacto, comentarios, Activo) " &
+                        "(id_proveedor, Nombre, direccion, localidad, c_postal, provincia, pais, telefono, celular, email, cuit, paginaweb, contacto, comentarios, Activo) " &
                         "VALUES " &
-                        "(@id, @nombre, @direccion, @localidad, @provincia, @pais, @telefono, @celular, @email, @cuit, @paginaweb, @contacto, @comentarios, @activo)"
+                        "(@id, @nombre, @direccion, @localidad, @c_postal, @provincia, @pais, @telefono, @celular, @email, @cuit, @paginaweb, @contacto, @comentarios, @activo)"
 
                         Using cmd As New MySqlCommand(sqlInsert, cn, tran)
                             cmd.Parameters.AddWithValue("@id", p.Id)
                             cmd.Parameters.AddWithValue("@nombre", p.Nombre)
                             cmd.Parameters.AddWithValue("@direccion", p.Direccion)
                             cmd.Parameters.AddWithValue("@localidad", p.Localidad)
+                            cmd.Parameters.AddWithValue("@c_postal", p.CPostal)
                             cmd.Parameters.AddWithValue("@provincia", p.Provincia)
                             cmd.Parameters.AddWithValue("@pais", p.Pais)
                             cmd.Parameters.AddWithValue("@telefono", p.telefono)
@@ -130,6 +132,7 @@ Public Class ProveedorRepositorio
                         "Nombre = @nombre, " &
                         "direccion = @direccion, " &
                         "localidad = @localidad, " &
+                        "c_postal = @c_postal, " &
                         "provincia = @provincia, " &
                         "pais = @pais, " &
                         "telefono = @telefono, " &
@@ -147,6 +150,7 @@ Public Class ProveedorRepositorio
                             cmd.Parameters.AddWithValue("@nombre", p.Nombre)
                             cmd.Parameters.AddWithValue("@direccion", p.Direccion)
                             cmd.Parameters.AddWithValue("@localidad", p.Localidad)
+                            cmd.Parameters.AddWithValue("@c_postal", p.CPostal)
                             cmd.Parameters.AddWithValue("@provincia", p.Provincia)
                             cmd.Parameters.AddWithValue("@pais", p.Pais)
                             cmd.Parameters.AddWithValue("@telefono", p.telefono)

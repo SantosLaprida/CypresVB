@@ -67,6 +67,7 @@ Public Class frmComitente
         c.Localidad = txtLocalidad.Text.Trim()
         c.CPostal = txtCPostal.Text.Trim()
         c.telefono = txtTelefono.Text.Trim()
+        c.Email = txtMail.Text.Trim()
 
         If ComboBoxPais.SelectedValue IsNot Nothing Then
             c.Pais = Convert.ToInt32(ComboBoxPais.SelectedValue)
