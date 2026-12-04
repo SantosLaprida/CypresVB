@@ -1,4 +1,5 @@
 ﻿Imports Microsoft.VisualBasic.ApplicationServices
+Imports MySql.Data.MySqlClient
 
 Namespace My
     ' The following events are available for MyApplication:
@@ -33,6 +34,22 @@ Namespace My
                 MessageBox.Show(ex.Message, "Error de configuración", MessageBoxButtons.OK, MessageBoxIcon.Error)
                 e.Cancel = True
             End Try
+        End Sub
+
+        ' Errores que ningún formulario capturó, por ejemplo si se corta la conexión con una pantalla abierta.
+        ' Este evento no se dispara al ejecutar con el depurador de Visual Studio.
+        Private Sub MyApplication_UnhandledException(sender As Object, e As UnhandledExceptionEventArgs) Handles Me.UnhandledException
+            Dim errorBD As MySqlException = TryCast(e.Exception, MySqlException)
+
+            If errorBD IsNot Nothing Then
+                MostrarErrorBD(errorBD)
+                e.ExitApplication = False
+            Else
+                ' Para el resto se mantiene el diálogo estándar de .NET (Continuar / Salir).
+                Using dlg As New ThreadExceptionDialog(e.Exception)
+                    e.ExitApplication = (dlg.ShowDialog() = DialogResult.Abort)
+                End Using
+            End If
         End Sub
 
     End Class

@@ -8,13 +8,16 @@ Public Class frm_Main
         RedondearBoton(btnProveedores, 5)
     End Sub
     Private Sub btnPaises_Click(sender As Object, e As EventArgs) Handles btnPaises.Click
+        If Not ConexionDisponible() Then Exit Sub
         frmPaises.ShowDialog()
     End Sub
     Private Sub btnComitentes_Click(sender As Object, e As EventArgs) Handles btnCcomitentes.Click
+        If Not ConexionDisponible() Then Exit Sub
         frmComitentesAdm.Show()
     End Sub
 
     Private Sub btnProveedores_Click(sender As Object, e As EventArgs) Handles btnProveedores.Click
+        If Not ConexionDisponible() Then Exit Sub
         frmProveedoresAdmin.Show()
     End Sub
     Private Sub RedondearBoton(btn As Button, radio As Integer)
@@ -33,10 +36,12 @@ Public Class frm_Main
     End Sub
 
     Private Sub btnRubros_Click(sender As Object, e As EventArgs) Handles btnRubros.Click
+        If Not ConexionDisponible() Then Exit Sub
         frmRubros.ShowDialog()
     End Sub
 
     Private Sub btnProyectoTipo_Click(sender As Object, e As EventArgs) Handles btnProyectoTipo.Click
+        If Not ConexionDisponible() Then Exit Sub
         frmProyectoTipo.ShowDialog()
     End Sub
 End Class

@@ -9,18 +9,26 @@ Public Class frmComitente
 
     Private Sub frmComitente_Load(sender As Object, e As EventArgs) Handles MyBase.Load
 
-        PaisesLlenarCombo(ComboBoxPais, True)
+        Try
+            PaisesLlenarCombo(ComboBoxPais, True)
 
-        If IdComitente > 0 Then
-            Me.Text = "Editar Comitente"
-            Dim c As Comitente = comitenteRepositiorio.ObtenerComitentePorId(IdComitente)
-            CargarComitente(c)
+            If IdComitente > 0 Then
+                Me.Text = "Editar Comitente"
+                Dim c As Comitente = comitenteRepositiorio.ObtenerComitentePorId(IdComitente)
+                CargarComitente(c)
 
-        Else
-            Me.Text = "Nuevo Comitente"
-            txtSigla.Focus()
+            Else
+                Me.Text = "Nuevo Comitente"
+                txtSigla.Focus()
 
-        End If
+            End If
+        Catch ex As MySqlException
+            ' Se cierra para no guardar campos vacíos sobre un comitente existente.
+            MostrarErrorBD(ex)
+            Me.DialogResult = DialogResult.Cancel
+            Me.Close()
+            Exit Sub
+        End Try
         RedondearBoton(btnGuardar, 10)
         'RedondearBoton(btnCancelar, 20)
     End Sub

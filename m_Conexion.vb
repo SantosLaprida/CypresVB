@@ -1,5 +1,6 @@
 ﻿Imports System.IO
 Imports System.Text.Json
+Imports MySql.Data.MySqlClient
 
 Public Module m_Conexion
 
@@ -45,5 +46,42 @@ Public Module m_Conexion
         Return valor
 
     End Function
+
+    ' Prueba la conexión antes de abrir una pantalla.
+    ' Si falla, avisa y permite reintentar. Devuelve False si el usuario cancela.
+    Public Function ConexionDisponible() As Boolean
+
+        Do
+            Dim detalle As String
+
+            Cursor.Current = Cursors.WaitCursor
+            Try
+                Using cn As New MySqlConnection(Cadena)
+                    cn.Open()
+                End Using
+                Return True
+            Catch ex As MySqlException
+                detalle = ex.Message
+            Finally
+                Cursor.Current = Cursors.Default
+            End Try
+
+            If MessageBox.Show(
+                "No se pudo conectar con la base de datos." & vbCrLf &
+                "Verifique su conexión a internet y los datos de " & ARCHIVO_CONFIG & "." & vbCrLf & vbCrLf &
+                "Detalle: " & detalle,
+                "Sin conexión", MessageBoxButtons.RetryCancel, MessageBoxIcon.Warning) <> DialogResult.Retry Then
+                Return False
+            End If
+        Loop
+
+    End Function
+
+    Public Sub MostrarErrorBD(ex As MySqlException)
+        MessageBox.Show(
+            "No se pudo completar la operación con la base de datos." & vbCrLf & vbCrLf &
+            "Detalle: " & ex.Message,
+            "Error de base de datos", MessageBoxButtons.OK, MessageBoxIcon.Error)
+    End Sub
 
 End Module
