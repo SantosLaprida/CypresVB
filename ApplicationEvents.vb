@@ -25,5 +25,15 @@ Namespace My
 
     Partial Friend Class MyApplication
 
+        ' Verifica la configuración antes de abrir el formulario principal.
+        Private Sub MyApplication_Startup(sender As Object, e As StartupEventArgs) Handles Me.Startup
+            Try
+                Dim cadena As String = m_Conexion.Cadena
+            Catch ex As InvalidOperationException
+                MessageBox.Show(ex.Message, "Error de configuración", MessageBoxButtons.OK, MessageBoxIcon.Error)
+                e.Cancel = True
+            End Try
+        End Sub
+
     End Class
 End Namespace

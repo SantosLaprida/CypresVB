@@ -25,7 +25,7 @@ The app uses a simple layered pattern. Adding a new entity usually means touchin
 - **`Repositorios/`**: one `XxxRepositorio` class per table, containing raw ADO.NET against `MySql.Data.MySqlClient`. List methods return either `List(Of Model)` or `DataTable` (the latter for combo/list binding). `Guardar*` methods insert when `Id = 0` and update otherwise. Inserts generate the new id inside a transaction with `SELECT IFNULL(MAX(id_x),0)+1 ... FOR UPDATE`; the tables do not use auto-increment. `Guardar*` writes the new id back onto the object passed in, which is how the dialogs return it. Catalog repositories also have `ExisteXxx(descripcion, idExcluir)` for the duplicate check that forms run before saving. Tables are prefixed `s_` (`s_comitentes`, `s_paises`, `s_proveedor`, `s_proyecto_tipo`, ...).
 - **`Modulos/`** (plus `Forms/mRubros.vb`): VB `Module`s with shared helpers that fill ComboBox or ListBox controls from a repository. For example, `PaisesLlenarCombo(combo, incluirTodos)` sets `DisplayMember="descripcion"` and `ValueMember="id_x"`, and can insert a `"..."` placeholder row with id 0, which means "all".
 - **`Forms/`**: the UI. `frm_Main` (the startup form, set in `My Project/Application.myapp`) is a button menu that opens each admin form.
-- **Root-level modules**: `m_Conexion.Cadena` is the single, hardcoded connection string used by every repository. `m_Grillas` holds grid helpers (`EliminarFilaGrid`, `InsertarFilaGrid`, and DataGridView cell helpers).
+- **Root-level modules**: `m_Conexion.Cadena` is the single connection string used by every repository. It is read from `appsettings.json` (git-ignored, copied next to the `.exe` on build); create it from `appsettings.example.json`. `ApplicationEvents.vb` checks it at startup. `m_Grillas` holds grid helpers (`EliminarFilaGrid`, `InsertarFilaGrid`, and DataGridView cell helpers).
 
 ### Admin-form pattern (`frmXxxAdm` / `frmXxxAdmin`)
 
@@ -46,7 +46,7 @@ The Syncfusion license is registered in `frm_Main_Load`. Any Syncfusion control 
 
 ## Gotchas
 
-- The DB credentials (`m_Conexion.vb`) and the Syncfusion license key (`frm_Main.vb`) are hardcoded and committed. Don't spread them into new files; reference `m_Conexion.Cadena`.
+- The DB credentials live only in the git-ignored `appsettings.json`. Never commit them; reference `m_Conexion.Cadena`. The Syncfusion license key is still hardcoded in `frm_Main.vb`.
 - Adding a field means updating the model, both `Obtener*` readers, the INSERT, the UPDATE, and the form. Missing one of them loses data silently.
 - Column names differ between tables. The country foreign key is `id_pais` in `s_comitentes` but `pais` in `s_proveedor`. Check the existing SQL instead of guessing.
 - `SubrubroRepositorio.ObtenerSubrubroPorId` returns a `Rubros` whose `Id` is the parent `id_rubro`, not the subrubro's id.
