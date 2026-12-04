@@ -10,19 +10,27 @@ Public Class frmLicitacion
     Public proyectotiporepositorio As New ProyectoTipoRepositorio
     Private Sub frmLicitacion_Load(sender As Object, e As EventArgs) Handles MyBase.Load
 
-        PaisesLlenarCombo(ComboBoxPais, True)
-        ComitentesLlenarCombo(ComboBoxComitente, True)
-        ProyectoTipoLlenarLlenarCombo(ComboTipoProyecto, True)
-        EmpresasLlenarListaLicitacion(ListBoxOferentes, idLicitacion)
+        Try
+            PaisesLlenarCombo(ComboBoxPais, True)
+            ComitentesLlenarCombo(ComboBoxComitente, True)
+            ProyectoTipoLlenarLlenarCombo(ComboTipoProyecto, True)
+            EmpresasLlenarListaLicitacion(ListBoxOferentes, idLicitacion)
 
-        If idLicitacion > 0 Then
-            Me.Text = "Editar Licitación"
-            Dim l As Licitaciones = licitacionesRepositorio.ObtenerLicitacionPorId(idLicitacion)
-            CargarLicitacion(l)
-        Else
-            Me.Text = "Nueva Licitación"
-            radEnAgenda.Checked = True
-        End If
+            If idLicitacion > 0 Then
+                Me.Text = "Editar Licitación"
+                Dim l As Licitaciones = licitacionesRepositorio.ObtenerLicitacionPorId(idLicitacion)
+                CargarLicitacion(l)
+            Else
+                Me.Text = "Nueva Licitación"
+                radEnAgenda.Checked = True
+            End If
+        Catch ex As MySqlException
+            ' Se cierra para no guardar campos vacíos sobre un registro existente.
+            MostrarErrorBD(ex)
+            Me.DialogResult = DialogResult.Cancel
+            Me.Close()
+            Exit Sub
+        End Try
 
     End Sub
 

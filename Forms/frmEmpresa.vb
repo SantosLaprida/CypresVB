@@ -8,20 +8,28 @@ Public Class frmEmpresa
 
     Private Sub frmEmpresa_Load(sender As Object, e As EventArgs) Handles MyBase.Load
 
-        PaisesLlenarCombo(ComboBoxPais, True)
+        Try
+            PaisesLlenarCombo(ComboBoxPais, True)
 
-        If Id > 0 Then
-            Me.Text = "Editar Empresa"
-            Dim c As Empresas = EmpresasRepositorio.ObtenerEmpresaPorId(Id)
-            CargarEmpresa(c)
+            If Id > 0 Then
+                Me.Text = "Editar Empresa"
+                Dim c As Empresas = EmpresasRepositorio.ObtenerEmpresaPorId(Id)
+                CargarEmpresa(c)
 
-        Else
-            Me.Text = "Nueva Empresa"
-            txtComitente.Focus()
+            Else
+                Me.Text = "Nueva Empresa"
+                txtComitente.Focus()
 
-        End If
+            End If
 
-        CargarLogo(Id)
+            CargarLogo(Id)
+        Catch ex As MySqlException
+            ' Se cierra para no guardar campos vacíos sobre un registro existente.
+            MostrarErrorBD(ex)
+            Me.DialogResult = DialogResult.Cancel
+            Me.Close()
+            Exit Sub
+        End Try
 
         ' PictureBox1.Image = Image.FromFile("GoogleDrive\Cypres\Logos\basaa.png")
         'RedondearBoton(btnGuardar, 10)
