@@ -16,6 +16,7 @@ Public Class frmComitente
                 Me.Text = "Editar Comitente"
                 Dim c As Comitente = comitenteRepositiorio.ObtenerComitentePorId(IdComitente)
                 CargarComitente(c)
+                CargarLogo(IdComitente)
 
             Else
                 Me.Text = "Nuevo Comitente"
@@ -30,7 +31,7 @@ Public Class frmComitente
             Exit Sub
         End Try
         RedondearBoton(btnGuardar, 10)
-        'RedondearBoton(btnCancelar, 20)
+        RedondearBoton(btnCancelar, 10)
     End Sub
     Private Sub CargarComitente(c As Comitente)
         '      Public Property Id As Integer
@@ -121,4 +122,45 @@ Public Class frmComitente
 
     End Sub
 
+    Private Sub btnLogo_Click(sender As Object,
+                              e As EventArgs) _
+                              Handles btnLogo.Click
+
+        If IdComitente = 0 Then
+            MessageBox.Show("Primero debe guardar la empresa.")
+            Exit Sub
+        End If
+
+        Dim dlg As New OpenFileDialog
+
+        dlg.Title = "Seleccionar Logo"
+        dlg.Filter = "Archivos de Imagen|*.jpg;*.jpeg;*.png;*.bmp"
+
+        If dlg.ShowDialog() = DialogResult.OK Then
+
+            PictureBox1.Image = Image.FromFile(dlg.FileName)
+            PictureBox1.SizeMode = PictureBoxSizeMode.Zoom
+
+            Dim repo As New ComitenteRepositorio
+            repo.ComitenteGuardarLogo(IdComitente, dlg.FileName)
+
+        End If
+
+    End Sub
+    Private Sub CargarLogo(idComitente As Integer)
+
+        Dim repo As New ComitenteRepositorio
+        Dim bytes() As Byte = repo.ComitenteObtenerLogo(idComitente)
+
+        If bytes Is Nothing Then
+            PictureBox1.Image = Nothing
+            Exit Sub
+        End If
+
+        Using ms As New IO.MemoryStream(bytes)
+            PictureBox1.Image = Image.FromStream(ms)
+            PictureBox1.SizeMode = PictureBoxSizeMode.Zoom
+        End Using
+
+    End Sub
 End Class

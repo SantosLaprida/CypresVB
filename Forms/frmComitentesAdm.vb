@@ -8,7 +8,7 @@ Public Class frmComitentesAdm
     Private ReadOnly comitenteRepositorio As New ComitenteRepositorio()
     Private ReadOnly paisRepositorio As New PaisRepositorio()
 
-    Private grid As New GridControl()
+    'Private grid As New GridControl()
     Private filaSeleccionada As Integer = 0
 
     Private Sub frmComitentesAdm_Load(sender As Object, e As EventArgs) Handles MyBase.Load
@@ -17,34 +17,37 @@ Public Class frmComitentesAdm
         Cargar_Comitentes()
         PaisesLlenarCombo(ComboBoxPais, True)
     End Sub
+
     Private Sub InicializarGrid()
-        grid.Dock = DockStyle.None
-        Me.Controls.Add(grid)
+        grid.Font = New Font("Segoe UI Semibold", 9)
+        If Not Me.Controls.Contains(grid) Then
+            Me.Controls.Add(grid)
+        End If
         grid.ActivateCurrentCellBehavior = GridCellActivateAction.None
 
-        'Tamaño y ubicacion de la grilla
-        grid.Top = 83
-        grid.Height = 400
-        grid.Width = 1800
-        grid.RowCount = 0
+        ' === Column Setup ===
         grid.ColCount = 7
+        grid.ColWidths(1) = 0          ' ID (hidden)
+        grid.ColWidths(2) = 60         ' Sigla
+        grid.ColWidths(3) = 350        ' Comitente
+        grid.ColWidths(4) = 300        ' Direccion
+        grid.ColWidths(5) = 200        ' Localidad
+        grid.ColWidths(6) = 80         ' C.Postal
+        grid.ColWidths(7) = 200        ' Telefono
 
-        grid.ColWidths(1) = 0 'ID
-        grid.ColWidths(2) = 80 'sigla
-        grid.ColWidths(3) = 300 'comitente
-        grid.ColWidths(4) = 315 'direccion
-        grid.ColWidths(5) = 300 'localidad
-        grid.ColWidths(6) = 80 'c.postal
-        grid.ColWidths(7) = 300 'Telefono
-        Me.Controls.Add(grid)
-
+        ' === Calculate Total Width ===
         Dim totalWidth As Integer = 0
         For col As Integer = 1 To grid.ColCount
             totalWidth += grid.ColWidths(col)
-
         Next
-        grid.Width = totalWidth
 
+        ' === Size and Position ===
+        grid.Width = totalWidth
+        grid.Height = 400
+        grid.Top = Panel1.Bottom
+        grid.Left = 0
+
+        ' === Header ===
         grid.RowHeights(0) = 35
         grid(0, 2).Text = "Sigla"
         grid(0, 3).Text = "Comitente"
@@ -53,6 +56,7 @@ Public Class frmComitentesAdm
         grid(0, 6).Text = "C. Postal"
         grid(0, 7).Text = "Telefono"
 
+        ' === Resize form to match grid ===
         Me.ClientSize = New Size(grid.Width, Me.ClientSize.Height)
     End Sub
     Private Sub Cargar_Comitentes(Optional idPais As Integer = 0)
@@ -74,21 +78,18 @@ Public Class frmComitentesAdm
             End If
 
             grid.RowHeights(fila) = 25
+
+            For i As Integer = 1 To grid.ColCount
+                grid(fila, i).VerticalAlignment = GridVerticalAlignment.Middle
+                grid(fila, i).HorizontalAlignment = GridHorizontalAlignment.Center
+            Next
             grid(fila, 1).Text = c.Id.ToString()
-            grid(fila, 1).VerticalAlignment = GridVerticalAlignment.Middle
-            grid(fila, 2).HorizontalAlignment = GridHorizontalAlignment.Center
-            grid(fila, 2).VerticalAlignment = GridVerticalAlignment.Middle
             grid(fila, 2).Text = c.Sigla
+            grid(fila, 3).Font.Bold = True
             grid(fila, 3).Text = c.Nombre
-            grid(fila, 3).VerticalAlignment = GridVerticalAlignment.Middle
             grid(fila, 4).Text = c.Direccion
-            grid(fila, 4).VerticalAlignment = GridVerticalAlignment.Middle
             grid(fila, 5).Text = c.Localidad
-            grid(fila, 5).VerticalAlignment = GridVerticalAlignment.Middle
-            grid(fila, 6).VerticalAlignment = GridVerticalAlignment.Middle
-            grid(fila, 6).HorizontalAlignment = GridHorizontalAlignment.Center
             grid(fila, 6).Text = c.CPostal
-            grid(fila, 7).VerticalAlignment = GridVerticalAlignment.Middle
             grid(fila, 7).Text = c.telefono
             PintarFila(fila)
         Next
@@ -108,6 +109,8 @@ Public Class frmComitentesAdm
         Next
 
     End Sub
+
+
     Private Sub grid_DoubleClick(sender As Object, e As EventArgs)
 
         Dim row As Integer = grid.CurrentCell.RowIndex
@@ -155,15 +158,21 @@ Public Class frmComitentesAdm
     Private Sub CargarFilaComitente(row As Integer, c As Comitente)
 
         grid.RowHeights(row) = 30
-        grid(row, 1).Text = c.Id.ToString()
         grid(row, 1).VerticalAlignment = GridVerticalAlignment.Middle
-        grid(row, 2).Text = c.Sigla
+        grid(row, 1).HorizontalAlignment = GridHorizontalAlignment.Center
+        grid(row, 1).Text = c.Id.ToString()
         grid(row, 2).VerticalAlignment = GridVerticalAlignment.Middle
-        grid(row, 3).Text = c.Nombre
+        grid(row, 2).HorizontalAlignment = GridHorizontalAlignment.Center
+        grid(row, 2).Text = c.Sigla
         grid(row, 3).VerticalAlignment = GridVerticalAlignment.Middle
-        grid(row, 4).Text = c.Direccion
+        grid(row, 3).HorizontalAlignment = GridHorizontalAlignment.Center
+        grid(row, 3).Font.Bold = True
+        grid(row, 3).Text = c.Nombre
         grid(row, 4).VerticalAlignment = GridVerticalAlignment.Middle
+        grid(row, 4).HorizontalAlignment = GridHorizontalAlignment.Center
+        grid(row, 4).Text = c.Direccion
         PintarFila(row)
+
 
     End Sub
     Private Sub ReubicarComitente(rowActual As Integer, c As Comitente)
@@ -257,7 +266,7 @@ Public Class frmComitentesAdm
 
         Dim filtrada As List(Of Comitente) = listaComitentes.Where(Function(c)
                                                                        Return c.Sigla.ToLower().Contains(textoBuscado) OrElse
-               c.Nombre.ToLower().Contains(textoBuscado)
+         c.Nombre.ToLower().Contains(textoBuscado)
                                                                    End Function).ToList()
 
         CargarGrid(filtrada)
@@ -276,4 +285,11 @@ Public Class frmComitentesAdm
 
     End Sub
 
+    Private Sub Label1_Click(sender As Object, e As EventArgs) Handles Label1.Click
+
+    End Sub
+
+    Private Sub grid_CellClick(sender As Object, e As GridCellClickEventArgs) Handles grid.CellClick
+
+    End Sub
 End Class
