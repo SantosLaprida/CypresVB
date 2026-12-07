@@ -1,261 +1,259 @@
 ﻿Imports Syncfusion.Windows.Forms.Grid
-Imports System.Data
 Imports MySql.Data.MySqlClient
-'Imports TuProyecto
+
 Public Class frmComitentesAdm
 
     Private listaComitentes As List(Of Comitente)
     Private ReadOnly comitenteRepositorio As New ComitenteRepositorio()
-    Private ReadOnly paisRepositorio As New PaisRepositorio()
 
-    'Private grid As New GridControl()
     Private filaSeleccionada As Integer = 0
 
+    '=========================
+    ' Controles
+    '=========================
+
+    Private pnlEncabezado As Panel
+    Private pnlPie As Panel
+    Private pnlContenido As Panel
+    Private pnlFiltros As Panel
+    Private pnlGrilla As Panel
+
+    Private WithEvents ComboBoxPais As ComboBox
+    Private WithEvents txtBuscar As TextBox
+    Private WithEvents btnNuevo As Button
+    Private WithEvents btnEditar As Button
+    Private WithEvents btnColumnas As Button
+
+    Private grid As GridControl
+
+    ' Columnas de la grilla (índice = columna; la 0 es el encabezado de filas)
+    Private Const COL_ID As Integer = 1
+    Private Const COL_SIGLA As Integer = 2
+    Private Const COL_NOMBRE As Integer = 3
+    Private Const COL_DIRECCION As Integer = 4
+    Private Const COL_LOCALIDAD As Integer = 5
+    Private Const COL_CPOSTAL As Integer = 6
+    Private Const COL_TELEFONO As Integer = 7
+
+    Private ReadOnly anchosMinimos As Integer() = {0, 0, 80, 240, 200, 150, 90, 130}
+    Private ReadOnly pesosColumnas As Double() = {0, 0, 0, 3, 3, 2, 0, 1.5}
+
     Private Sub frmComitentesAdm_Load(sender As Object, e As EventArgs) Handles MyBase.Load
-        AddHandler grid.DoubleClick, AddressOf grid_DoubleClick
-        InicializarGrid()
-        Cargar_Comitentes()
-        PaisesLlenarCombo(ComboBoxPais, True)
+
+        ConfigurarFormulario()
+
+        Try
+            PaisesLlenarCombo(ComboBoxPais, True)
+            Cargar_Comitentes()
+        Catch ex As MySqlException
+            MostrarErrorBD(ex)
+            Me.Close()
+            Exit Sub
+        End Try
+
+        ' Se engancha después de llenar el combo para no cargar la lista dos veces.
+        AddHandler ComboBoxPais.SelectedIndexChanged, AddressOf ComboBoxPais_SelectedIndexChanged
+
+        txtBuscar.Select()
+
     End Sub
 
-    Private Sub InicializarGrid()
-        grid.Font = New Font("Segoe UI Semibold", 9)
-        If Not Me.Controls.Contains(grid) Then
-            Me.Controls.Add(grid)
-        End If
-        grid.ActivateCurrentCellBehavior = GridCellActivateAction.None
+    '=========================
+    ' Armado de la interfaz
+    '=========================
 
-        ' === Column Setup ===
-        grid.ColCount = 7
-        grid.ColWidths(1) = 0          ' ID (hidden)
-        grid.ColWidths(2) = 60         ' Sigla
-        grid.ColWidths(3) = 350        ' Comitente
-        grid.ColWidths(4) = 300        ' Direccion
-        grid.ColWidths(5) = 200        ' Localidad
-        grid.ColWidths(6) = 80         ' C.Postal
-        grid.ColWidths(7) = 200        ' Telefono
+    Private Sub ConfigurarFormulario()
 
-        ' === Calculate Total Width ===
-        Dim totalWidth As Integer = 0
-        For col As Integer = 1 To grid.ColCount
-            totalWidth += grid.ColWidths(col)
+        Me.Text = "Cypres - Comitentes"
+        AplicarEstiloFormulario(Me)
+
+        Dim workArea = Screen.FromControl(Me).WorkingArea
+        Me.Size = New Size(
+            Math.Max(1000, CInt(workArea.Width * 0.8)),
+            Math.Max(600, CInt(workArea.Height * 0.8)))
+        Me.MinimumSize = New Size(900, 500)
+        Me.StartPosition = FormStartPosition.CenterParent
+        Me.KeyPreview = True
+
+        pnlEncabezado = CrearEncabezado("Comitentes", "Alta, edición y consulta de comitentes.")
+        pnlPie = CrearPie("Doble clic o Enter sobre una fila para editarla.")
+
+        pnlContenido = New Panel With {
+            .Dock = DockStyle.Fill,
+            .BackColor = ColorFondo,
+            .Padding = New Padding(20)
+        }
+
+        CrearFiltros()
+        CrearGrilla()
+
+        Dim separador As New Panel With {.Dock = DockStyle.Top, .Height = 14, .BackColor = ColorFondo}
+
+        ' Orden de docking: el último agregado se acomoda primero.
+        pnlContenido.Controls.Add(pnlGrilla)
+        pnlContenido.Controls.Add(separador)
+        pnlContenido.Controls.Add(pnlFiltros)
+
+        Me.Controls.Add(pnlContenido)
+        Me.Controls.Add(pnlPie)
+        Me.Controls.Add(pnlEncabezado)
+
+    End Sub
+
+    Private Sub CrearFiltros()
+
+        pnlFiltros = CrearTarjeta()
+        pnlFiltros.Dock = DockStyle.Top
+        pnlFiltros.Height = 64
+
+        Dim lblPais As Label = CrearEtiqueta("País")
+        lblPais.Location = New Point(18, 22)
+
+        ComboBoxPais = CrearCombo()
+        ComboBoxPais.Location = New Point(60, 18)
+        ComboBoxPais.Width = 220
+
+        Dim lblBuscar As Label = CrearEtiqueta("Buscar")
+        lblBuscar.Location = New Point(305, 22)
+
+        txtBuscar = CrearTextBox(100)
+        txtBuscar.Location = New Point(365, 18)
+        txtBuscar.Width = 280
+        txtBuscar.PlaceholderText = "Sigla o nombre del comitente"
+
+        btnNuevo = CrearBotonPrimario("+  Nuevo", 120)
+        btnEditar = CrearBotonSecundario("Editar", 100)
+        btnColumnas = CrearBotonSecundario("Columnas", 110)
+
+        For Each btn As Button In {btnNuevo, btnEditar, btnColumnas}
+            btn.Anchor = AnchorStyles.Top Or AnchorStyles.Right
+            btn.Top = 15
         Next
 
-        ' === Size and Position ===
-        grid.Width = totalWidth
-        grid.Height = 400
-        grid.Top = Panel1.Bottom
-        grid.Left = 0
+        pnlFiltros.Controls.AddRange({lblPais, ComboBoxPais, lblBuscar, txtBuscar, btnColumnas, btnEditar, btnNuevo})
 
-        ' === Header ===
-        grid.RowHeights(0) = 35
-        grid(0, 2).Text = "Sigla"
-        grid(0, 3).Text = "Comitente"
-        grid(0, 4).Text = "Direccion"
-        grid(0, 5).Text = "Localidad"
-        grid(0, 6).Text = "C. Postal"
-        grid(0, 7).Text = "Telefono"
+        AddHandler pnlFiltros.Resize, AddressOf PosicionarBotones
+        PosicionarBotones(Nothing, EventArgs.Empty)
 
-        ' === Resize form to match grid ===
-        Me.ClientSize = New Size(grid.Width, Me.ClientSize.Height)
     End Sub
-    Private Sub Cargar_Comitentes(Optional idPais As Integer = 0)
 
+    Private Sub PosicionarBotones(sender As Object, e As EventArgs)
+        btnNuevo.Left = pnlFiltros.ClientSize.Width - btnNuevo.Width - 16
+        btnEditar.Left = btnNuevo.Left - btnEditar.Width - 8
+        btnColumnas.Left = btnEditar.Left - btnColumnas.Width - 8
+    End Sub
+
+    Private Sub CrearGrilla()
+
+        pnlGrilla = CrearTarjeta()
+        pnlGrilla.Dock = DockStyle.Fill
+        pnlGrilla.Padding = New Padding(1)
+
+        grid = New GridControl With {.Dock = DockStyle.Fill}
+        pnlGrilla.Controls.Add(grid)
+
+        grid.ColCount = 7
+        grid(0, COL_SIGLA).Text = "Sigla"
+        grid(0, COL_NOMBRE).Text = "Comitente"
+        grid(0, COL_DIRECCION).Text = "Dirección"
+        grid(0, COL_LOCALIDAD).Text = "Localidad"
+        grid(0, COL_CPOSTAL).Text = "C. Postal"
+        grid(0, COL_TELEFONO).Text = "Teléfono"
+
+        EstilizarGrid(grid)
+
+        grid.ColStyles(COL_SIGLA).HorizontalAlignment = GridHorizontalAlignment.Center
+        grid.ColStyles(COL_CPOSTAL).HorizontalAlignment = GridHorizontalAlignment.Center
+        grid.ColStyles(COL_NOMBRE).Font.Bold = True
+
+        AjustarColumnas()
+
+        AddHandler grid.DoubleClick, AddressOf grid_DoubleClick
+        AddHandler grid.KeyDown, AddressOf grid_KeyDown
+        AddHandler grid.Resize, Sub() AjustarColumnas()
+        AddHandler grid.Model.ColsHidden, Sub() AjustarColumnas()
+
+    End Sub
+
+    Private Sub AjustarColumnas()
+        AjustarColumnasGrid(grid, anchosMinimos, pesosColumnas)
+    End Sub
+
+    Private Sub ActualizarContador()
+        Dim lbl As Control = pnlPie.Controls("lblPieDer")
+        Dim total As Integer = If(listaComitentes Is Nothing, 0, listaComitentes.Count)
+
+        If grid.RowCount = total Then
+            lbl.Text = total & If(total = 1, " comitente", " comitentes")
+        Else
+            lbl.Text = "Mostrando " & grid.RowCount & " de " & total & " comitentes"
+        End If
+    End Sub
+
+    '=========================
+    ' Carga de datos
+    '=========================
+
+    Private Sub Cargar_Comitentes(Optional idPais As Integer = 0)
         listaComitentes = comitenteRepositorio.ObtenerComitentes(idPais)
-        CargarGrid(listaComitentes)
+        FiltrarComitentes(txtBuscar.Text)
     End Sub
 
     Private Sub CargarGrid(lista As List(Of Comitente))
 
-        grid.RowCount = 0
-        filaSeleccionada = 0
-        Dim fila As Integer = 0
+        grid.BeginUpdate()
 
+        grid.RowCount = lista.Count
+        filaSeleccionada = 0
+
+        Dim fila As Integer = 0
         For Each c As Comitente In lista
             fila += 1
-            If fila > grid.RowCount Then
-                grid.RowCount = fila
-            End If
-
-            grid.RowHeights(fila) = 25
-
-            For i As Integer = 1 To grid.ColCount
-                grid(fila, i).VerticalAlignment = GridVerticalAlignment.Middle
-                grid(fila, i).HorizontalAlignment = GridHorizontalAlignment.Center
-            Next
-            grid(fila, 1).Text = c.Id.ToString()
-            grid(fila, 2).Text = c.Sigla
-            grid(fila, 3).Font.Bold = True
-            grid(fila, 3).Text = c.Nombre
-            grid(fila, 4).Text = c.Direccion
-            grid(fila, 5).Text = c.Localidad
-            grid(fila, 6).Text = c.CPostal
-            grid(fila, 7).Text = c.telefono
-            PintarFila(fila)
+            CargarFilaComitente(fila, c)
         Next
 
-    End Sub
+        grid.EndUpdate()
+        grid.Refresh()
 
-    Private Sub PintarFila(row As Integer)
-
-        For col As Integer = 1 To grid.ColCount
-
-            If row Mod 2 = 0 Then
-                grid(row, col).BackColor = Color.White
-            Else
-                grid(row, col).BackColor = Color.FromArgb(240, 245, 255)
-            End If
-
-        Next
+        ActualizarContador()
 
     End Sub
 
-
-    Private Sub grid_DoubleClick(sender As Object, e As EventArgs)
-
-        Dim row As Integer = grid.CurrentCell.RowIndex
-        If row <= 0 Then Exit Sub
-
-        filaSeleccionada = row
-
-        Dim id As Integer = Val(grid(row, 1).Text)
-
-        Dim f As New frmComitente
-        f.IdComitente = id
-
-        If f.ShowDialog() = DialogResult.OK Then
-
-            Dim c As Comitente = f.ComitenteEditado
-
-            ReubicarComitente(row, c)
-
-        End If
-
-    End Sub
-
-    Private Sub Button1_Click(sender As Object, e As EventArgs)
-        Dim row = grid.CurrentCell.RowIndex
-        EliminarFilaGrid(grid, row)
-    End Sub
-
-    Private Function BuscarPosicionComitente(nombre As String, Optional filaExcluir As Integer = 0) As Integer
-
-        For row As Integer = 1 To grid.RowCount
-
-            If row = filaExcluir Then Continue For
-
-            Dim actual As String = grid(row, 3).Text
-
-            If String.Compare(nombre, actual, True) < 0 Then
-                Return row
-            End If
-
-        Next
-
-        Return grid.RowCount + 1
-
-    End Function
     Private Sub CargarFilaComitente(row As Integer, c As Comitente)
 
-        grid.RowHeights(row) = 30
-        grid(row, 1).VerticalAlignment = GridVerticalAlignment.Middle
-        grid(row, 1).HorizontalAlignment = GridHorizontalAlignment.Center
-        grid(row, 1).Text = c.Id.ToString()
-        grid(row, 2).VerticalAlignment = GridVerticalAlignment.Middle
-        grid(row, 2).HorizontalAlignment = GridHorizontalAlignment.Center
-        grid(row, 2).Text = c.Sigla
-        grid(row, 3).VerticalAlignment = GridVerticalAlignment.Middle
-        grid(row, 3).HorizontalAlignment = GridHorizontalAlignment.Center
-        grid(row, 3).Font.Bold = True
-        grid(row, 3).Text = c.Nombre
-        grid(row, 4).VerticalAlignment = GridVerticalAlignment.Middle
-        grid(row, 4).HorizontalAlignment = GridHorizontalAlignment.Center
-        grid(row, 4).Text = c.Direccion
-        PintarFila(row)
-
-
-    End Sub
-    Private Sub ReubicarComitente(rowActual As Integer, c As Comitente)
-
-        Dim nuevaFila As Integer = BuscarPosicionComitente(c.Nombre, rowActual)
-
-        ' 🔹 Si no cambia de lugar
-        If nuevaFila = rowActual OrElse nuevaFila = rowActual + 1 Then
-            CargarFilaComitente(rowActual, c)
-            Exit Sub
-        End If
-
-        ' 🔹 eliminar fila actual
-        grid.Rows.RemoveRange(rowActual, rowActual)
-
-        ' 🔹 ajustar índice
-        If nuevaFila > rowActual Then
-            nuevaFila -= 1
-        End If
-
-        ' 🔹 insertar
-        grid.Rows.InsertRange(nuevaFila, 1)
-
-        ' 🔹 cargar datos
-        CargarFilaComitente(nuevaFila, c)
-
-        ' 🔹 repintar
-        Dim desde As Integer = Math.Min(rowActual, nuevaFila)
-
-        For r As Integer = desde To grid.RowCount
-            PintarFila(r)
-        Next
-
-        filaSeleccionada = nuevaFila
+        grid(row, COL_ID).Text = c.Id.ToString()
+        grid(row, COL_SIGLA).Text = c.Sigla
+        grid(row, COL_NOMBRE).Text = c.Nombre
+        grid(row, COL_DIRECCION).Text = c.Direccion
+        grid(row, COL_LOCALIDAD).Text = c.Localidad
+        grid(row, COL_CPOSTAL).Text = c.CPostal
+        grid(row, COL_TELEFONO).Text = c.telefono
+        PintarFilaGrid(grid, row)
 
     End Sub
 
-    Private Sub NuevoToolStripButton_Click(sender As Object, e As EventArgs) Handles NuevoToolStripButton.Click
-        Dim f As New frmComitente
+    ' Mantiene la lista en memoria al día para que el filtro de texto muestre los cambios.
+    Private Sub ActualizarListaEnMemoria(c As Comitente)
+        If listaComitentes Is Nothing Then Exit Sub
 
-        If f.ShowDialog() = DialogResult.OK Then
-
-            Dim c As Comitente = f.ComitenteEditado
-
-            InsertarComitenteEnGrid(c)
-
-        End If
-
-    End Sub
-    Private Sub InsertarComitenteEnGrid(c As Comitente)
-
-        Dim nuevaFila As Integer = BuscarPosicionComitente(c.Nombre)
-
-        ' 🔹 Si va al final
-        If nuevaFila > grid.RowCount Then
-
-            grid.RowCount += 1
-            nuevaFila = grid.RowCount
-
+        Dim i As Integer = listaComitentes.FindIndex(Function(x) x.Id = c.Id)
+        If i >= 0 Then
+            listaComitentes(i) = c
         Else
-
-            ' 🔹 Insertar en el medio
-            grid.Rows.InsertRange(nuevaFila, 1)
-
+            listaComitentes.Add(c)
         End If
-
-        ' 🔹 Cargar datos
-        CargarFilaComitente(nuevaFila, c)
-
-        ' 🔹 Repintar desde ahí
-        For r As Integer = nuevaFila To grid.RowCount
-            PintarFila(r)
-        Next
-
-        filaSeleccionada = nuevaFila
-
     End Sub
+
+    '=========================
+    ' Filtros
+    '=========================
 
     Private Sub txtBuscar_TextChanged(sender As Object, e As EventArgs) Handles txtBuscar.TextChanged
         FiltrarComitentes(txtBuscar.Text)
     End Sub
+
     Private Sub FiltrarComitentes(texto As String)
-        If listaComitentes Is Nothing OrElse listaComitentes.Count = 0 Then Exit Sub
+        If listaComitentes Is Nothing Then Exit Sub
 
         If texto.Trim = "" Then
             CargarGrid(listaComitentes)
@@ -264,32 +262,186 @@ Public Class frmComitentesAdm
 
         Dim textoBuscado As String = texto.Trim().ToLower()
 
-        Dim filtrada As List(Of Comitente) = listaComitentes.Where(Function(c)
-                                                                       Return c.Sigla.ToLower().Contains(textoBuscado) OrElse
-         c.Nombre.ToLower().Contains(textoBuscado)
-                                                                   End Function).ToList()
+        Dim filtrada As List(Of Comitente) = listaComitentes.Where(
+            Function(c) (If(c.Sigla, "").ToLower().Contains(textoBuscado) OrElse
+                         If(c.Nombre, "").ToLower().Contains(textoBuscado))).ToList()
 
         CargarGrid(filtrada)
     End Sub
 
-    Private Sub ComboBoxPais_SelectedIndexChanged(sender As Object, e As EventArgs) Handles ComboBoxPais.SelectedIndexChanged
-        Cargar_Comitentes(ComboBoxPais.SelectedValue)
+    Private Sub ComboBoxPais_SelectedIndexChanged(sender As Object, e As EventArgs)
+        Try
+            Cargar_Comitentes(Convert.ToInt32(ComboBoxPais.SelectedValue))
+        Catch ex As MySqlException
+            MostrarErrorBD(ex)
+        End Try
     End Sub
+
+    '=========================
+    ' Alta y edición
+    '=========================
+
+    Private Sub btnNuevo_Click(sender As Object, e As EventArgs) Handles btnNuevo.Click
+
+        Dim f As New frmComitente
+
+        If f.ShowDialog(Me) = DialogResult.OK Then
+            Dim c As Comitente = f.ComitenteEditado
+            ActualizarListaEnMemoria(c)
+            InsertarComitenteEnGrid(c)
+        End If
+
+    End Sub
+
+    Private Sub btnEditar_Click(sender As Object, e As EventArgs) Handles btnEditar.Click
+        EditarFilaActual()
+    End Sub
+
+    Private Sub grid_DoubleClick(sender As Object, e As EventArgs)
+        EditarFilaActual()
+    End Sub
+
+    Private Sub grid_KeyDown(sender As Object, e As KeyEventArgs)
+        If e.KeyCode = Keys.Enter Then
+            e.Handled = True
+            EditarFilaActual()
+        End If
+    End Sub
+
+    Private Sub EditarFilaActual()
+
+        Dim row As Integer = grid.CurrentCell.RowIndex
+        If row <= 0 OrElse row > grid.RowCount Then
+            MessageBox.Show("Seleccione un comitente de la lista.", "Comitentes",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Exit Sub
+        End If
+
+        filaSeleccionada = row
+
+        Dim f As New frmComitente
+        f.IdComitente = CInt(Val(grid(row, COL_ID).Text))
+
+        If f.ShowDialog(Me) = DialogResult.OK Then
+            Dim c As Comitente = f.ComitenteEditado
+            ActualizarListaEnMemoria(c)
+            ReubicarComitente(row, c)
+        End If
+
+    End Sub
+
+    Private Function BuscarPosicionComitente(nombre As String, Optional filaExcluir As Integer = 0) As Integer
+
+        For row As Integer = 1 To grid.RowCount
+
+            If row = filaExcluir Then Continue For
+
+            If String.Compare(nombre, grid(row, COL_NOMBRE).Text, True) < 0 Then
+                Return row
+            End If
+
+        Next
+
+        Return grid.RowCount + 1
+
+    End Function
+
+    Private Sub ReubicarComitente(rowActual As Integer, c As Comitente)
+
+        Dim nuevaFila As Integer = BuscarPosicionComitente(c.Nombre, rowActual)
+
+        ' Si no cambia de lugar
+        If nuevaFila = rowActual OrElse nuevaFila = rowActual + 1 Then
+            CargarFilaComitente(rowActual, c)
+            SeleccionarFila(rowActual)
+            Exit Sub
+        End If
+
+        EliminarFilaGrid(grid, rowActual)
+
+        If nuevaFila > rowActual Then
+            nuevaFila -= 1
+        End If
+
+        If nuevaFila > grid.RowCount Then
+            grid.RowCount += 1
+        Else
+            grid.Rows.InsertRange(nuevaFila, 1)
+        End If
+
+        CargarFilaComitente(nuevaFila, c)
+
+        For r As Integer = Math.Min(rowActual, nuevaFila) To grid.RowCount
+            PintarFilaGrid(grid, r)
+        Next
+
+        SeleccionarFila(nuevaFila)
+
+    End Sub
+
+    Private Sub InsertarComitenteEnGrid(c As Comitente)
+
+        Dim nuevaFila As Integer = BuscarPosicionComitente(c.Nombre)
+
+        If nuevaFila > grid.RowCount Then
+            grid.RowCount += 1
+            nuevaFila = grid.RowCount
+        Else
+            grid.Rows.InsertRange(nuevaFila, 1)
+        End If
+
+        CargarFilaComitente(nuevaFila, c)
+
+        For r As Integer = nuevaFila To grid.RowCount
+            PintarFilaGrid(grid, r)
+        Next
+
+        SeleccionarFila(nuevaFila)
+        ActualizarContador()
+
+    End Sub
+
+    Private Sub SeleccionarFila(row As Integer)
+        filaSeleccionada = row
+        grid.CurrentCell.MoveTo(row, COL_NOMBRE)
+        grid.Selections.Clear()
+        grid.Selections.Add(GridRangeInfo.Row(row))
+        grid.ScrollCellInView(row, COL_NOMBRE)
+    End Sub
+
+    '=========================
+    ' Columnas
+    '=========================
 
     Private Sub btnColumnas_Click(sender As Object, e As EventArgs) Handles btnColumnas.Click
         Dim fixedColumns As New List(Of String) From {"Sigla", "Comitente"}
-        Dim f As New frmColumnas(Me.grid, fixedColumns)
-        Dim loc As Point = btnColumnas.PointToScreen(New Point(0, btnColumnas.Height))
-        f.Location = loc
+        Dim f As New frmColumnas(grid, fixedColumns)
+        f.Location = btnColumnas.PointToScreen(New Point(0, btnColumnas.Height + 2))
         f.Show(Me)
-
     End Sub
 
-    Private Sub Label1_Click(sender As Object, e As EventArgs) Handles Label1.Click
+    '=========================
+    ' Atajos de teclado
+    '=========================
 
-    End Sub
+    Protected Overrides Function ProcessCmdKey(ByRef msg As Message, keyData As Keys) As Boolean
+        Select Case keyData
+            Case Keys.Control Or Keys.N
+                btnNuevo.PerformClick()
+                Return True
+            Case Keys.Control Or Keys.F
+                txtBuscar.Select()
+                txtBuscar.SelectAll()
+                Return True
+            Case Keys.Escape
+                If txtBuscar.Focused AndAlso txtBuscar.Text <> "" Then
+                    txtBuscar.Clear()
+                Else
+                    Me.Close()
+                End If
+                Return True
+        End Select
+        Return MyBase.ProcessCmdKey(msg, keyData)
+    End Function
 
-    Private Sub grid_CellClick(sender As Object, e As GridCellClickEventArgs) Handles grid.CellClick
-
-    End Sub
 End Class
