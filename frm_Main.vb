@@ -188,7 +188,7 @@ Public Class frm_Main
     End Sub
     Private Sub AbrirComitentes(sender As Object, e As EventArgs)
 
-        If Not ConexionDisponible() Then Exit Sub
+        'If Not ConexionDisponible() Then Exit Sub
 
         Dim f As New frmComitentesAdm
         f.ShowDialog(Me)

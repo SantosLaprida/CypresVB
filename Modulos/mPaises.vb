@@ -29,4 +29,19 @@ Public Module mPaises
         iCombo.DataSource = dtPaises
         iCombo.SelectedIndex = 0
     End Sub
+
+    Public Sub PaisesLlenarCombo(iCombo As Object, IncluirTodos As Boolean, dtPaises As DataTable)
+        If IncluirTodos Then
+            Dim fila As DataRow = dtPaises.NewRow()
+            fila("id_pais") = 0
+            fila("descripcion") = "..."
+            dtPaises.Rows.InsertAt(fila, 0)
+        End If
+        iCombo.DisplayMember = "descripcion"
+        iCombo.ValueMember = "id_pais"
+        iCombo.DataSource = dtPaises
+        iCombo.SelectedIndex = 0
+    End Sub
+
+
 End Module

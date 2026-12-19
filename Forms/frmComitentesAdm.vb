@@ -17,6 +17,7 @@ Public Class frmComitentesAdm
     Private pnlContenido As Panel
     Private pnlFiltros As Panel
     Private pnlGrilla As Panel
+    Private barraCarga As ProgressBar
 
     Private WithEvents ComboBoxPais As ComboBox
     Private WithEvents txtBuscar As TextBox
@@ -43,19 +44,53 @@ Public Class frmComitentesAdm
 
         ConfigurarFormulario()
 
+        'Try
+        '    PaisesLlenarCombo(ComboBoxPais, True)
+        '    Cargar_Comitentes()
+        'Catch ex As MySqlException
+        '    MostrarErrorBD(ex)
+        '    Me.Close()
+        '    Exit Sub
+        'End Try
+
+        '' Se engancha después de llenar el combo para no cargar la lista dos veces.
+        'AddHandler ComboBoxPais.SelectedIndexChanged, AddressOf ComboBoxPais_SelectedIndexChanged
+
+
+        'txtBuscar.Select()
+
+    End Sub
+
+
+    '=========================
+    ' Este sub es llamado por el propio form
+    '=========================
+    Private Async Sub frmComitentesAdm_Shown(sender As Object, e As EventArgs) Handles MyBase.Shown
+
+        pnlFiltros.Enabled = False
+        barraCarga.Visible = True
+
         Try
-            PaisesLlenarCombo(ComboBoxPais, True)
-            Cargar_Comitentes()
+            Dim tareaPaises = Task.Run(Function() New PaisRepositorio().ObtenerPaises())
+            Dim tareaComitentes = Task.Run(Function() comitenteRepositorio.ObtenerComitentes(0))
+            Await Task.WhenAll(tareaPaises, tareaComitentes)
+
+            If Not Me.Visible Then Exit Sub
+
+            PaisesLlenarCombo(ComboBoxPais, True, tareaPaises.Result)
+            listaComitentes = tareaComitentes.Result
+            FiltrarComitentes("")
         Catch ex As MySqlException
-            MostrarErrorBD(ex)
-            Me.Close()
+            If Me.Visible Then
+                MostrarErrorBD(ex)
+                Me.Close()
+            End If
             Exit Sub
         End Try
 
-        ' Se engancha después de llenar el combo para no cargar la lista dos veces.
         AddHandler ComboBoxPais.SelectedIndexChanged, AddressOf ComboBoxPais_SelectedIndexChanged
-
-
+        barraCarga.Visible = False
+        pnlFiltros.Enabled = True
         txtBuscar.Select()
 
     End Sub
@@ -169,9 +204,6 @@ Public Class frmComitentesAdm
             grid.ColStyles(col).MaxLength = If(col = COL_CPOSTAL, 15, 50)
         Next
 
-
-
-
         grid.ColStyles(COL_SIGLA).HorizontalAlignment = GridHorizontalAlignment.Center
         grid.ColStyles(COL_CPOSTAL).HorizontalAlignment = GridHorizontalAlignment.Center
         grid.ColStyles(COL_NOMBRE).Font.Bold = True
@@ -184,6 +216,12 @@ Public Class frmComitentesAdm
         AddHandler grid.CurrentCellAcceptedChanges, AddressOf grid_AcceptedChanges
         AddHandler grid.Resize, Sub() AjustarColumnas()
         AddHandler grid.Model.ColsHidden, Sub() AjustarColumnas()
+
+        barraCarga = New ProgressBar With {
+            .Dock = DockStyle.Top, .Height = 10, .Width = 50,
+            .Style = ProgressBarStyle.Marquee, .Visible = False
+        }
+        pnlContenido.Controls.Add(barraCarga)
 
     End Sub
 
