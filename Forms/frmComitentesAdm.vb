@@ -26,7 +26,6 @@ Public Class frmComitentesAdm
 
     Private grid As GridControl
 
-    ' Columnas de la grilla (índice = columna; la 0 es el encabezado de filas)
     Private Const COL_ID As Integer = 1
     Private Const COL_SIGLA As Integer = 2
     Private Const COL_NOMBRE As Integer = 3
@@ -34,6 +33,8 @@ Public Class frmComitentesAdm
     Private Const COL_LOCALIDAD As Integer = 5
     Private Const COL_CPOSTAL As Integer = 6
     Private Const COL_TELEFONO As Integer = 7
+
+    Private ReadOnly ColumnasEditables As Integer() = {COL_DIRECCION, COL_LOCALIDAD, COL_CPOSTAL, COL_TELEFONO}
 
     Private ReadOnly anchosMinimos As Integer() = {0, 0, 80, 240, 200, 150, 90, 130}
     Private ReadOnly pesosColumnas As Double() = {0, 0, 0, 3, 3, 2, 0, 1.5}
@@ -53,6 +54,7 @@ Public Class frmComitentesAdm
 
         ' Se engancha después de llenar el combo para no cargar la lista dos veces.
         AddHandler ComboBoxPais.SelectedIndexChanged, AddressOf ComboBoxPais_SelectedIndexChanged
+
 
         txtBuscar.Select()
 
@@ -110,6 +112,7 @@ Public Class frmComitentesAdm
         lblPais.Location = New Point(18, 22)
 
         ComboBoxPais = CrearCombo()
+        ComboBoxPais.BackColor = ColorHoverSecundario
         ComboBoxPais.Location = New Point(60, 18)
         ComboBoxPais.Width = 220
 
@@ -119,7 +122,7 @@ Public Class frmComitentesAdm
         txtBuscar = CrearTextBox(100)
         txtBuscar.Location = New Point(365, 18)
         txtBuscar.Width = 280
-        txtBuscar.PlaceholderText = "Sigla o nombre del comitente"
+        txtBuscar.PlaceholderText = " Sigla o nombre del comitente"
 
         btnNuevo = CrearBotonPrimario("+  Nuevo", 120)
         btnEditar = CrearBotonSecundario("Editar", 100)
@@ -162,6 +165,13 @@ Public Class frmComitentesAdm
 
         EstilizarGrid(grid)
 
+        For Each col As Integer In ColumnasEditables
+            grid.ColStyles(col).MaxLength = If(col = COL_CPOSTAL, 15, 50)
+        Next
+
+
+
+
         grid.ColStyles(COL_SIGLA).HorizontalAlignment = GridHorizontalAlignment.Center
         grid.ColStyles(COL_CPOSTAL).HorizontalAlignment = GridHorizontalAlignment.Center
         grid.ColStyles(COL_NOMBRE).Font.Bold = True
@@ -170,6 +180,8 @@ Public Class frmComitentesAdm
 
         AddHandler grid.DoubleClick, AddressOf grid_DoubleClick
         AddHandler grid.KeyDown, AddressOf grid_KeyDown
+        AddHandler grid.CurrentCellStartEditing, AddressOf grid_StartEditing
+        AddHandler grid.CurrentCellAcceptedChanges, AddressOf grid_AcceptedChanges
         AddHandler grid.Resize, Sub() AjustarColumnas()
         AddHandler grid.Model.ColsHidden, Sub() AjustarColumnas()
 
@@ -232,7 +244,6 @@ Public Class frmComitentesAdm
 
     End Sub
 
-    ' Mantiene la lista en memoria al día para que el filtro de texto muestre los cambios.
     Private Sub ActualizarListaEnMemoria(c As Comitente)
         If listaComitentes Is Nothing Then Exit Sub
 
@@ -298,10 +309,17 @@ Public Class frmComitentesAdm
     End Sub
 
     Private Sub grid_DoubleClick(sender As Object, e As EventArgs)
-        EditarFilaActual()
+        If ColumnasEditables.Contains(grid.CurrentCell.ColIndex) Then
+            grid.CurrentCell.BeginEdit()
+        Else
+            EditarFilaActual()
+        End If
     End Sub
 
     Private Sub grid_KeyDown(sender As Object, e As KeyEventArgs)
+
+        If grid.CurrentCell.IsEditing Then Exit Sub
+
         If e.KeyCode = Keys.Enter Then
             e.Handled = True
             EditarFilaActual()
@@ -327,6 +345,45 @@ Public Class frmComitentesAdm
             ActualizarListaEnMemoria(c)
             ReubicarComitente(row, c)
         End If
+
+    End Sub
+
+    Private Sub grid_StartEditing(Sender As Object, e As System.ComponentModel.CancelEventArgs)
+        If Not ColumnasEditables.Contains(grid.CurrentCell.ColIndex) Then e.Cancel = True
+    End Sub
+
+    Private Sub grid_AcceptedChanges(sender As Object, e As System.ComponentModel.CancelEventArgs)
+
+        Dim row As Integer = grid.CurrentCell.RowIndex
+        Dim col As Integer = grid.CurrentCell.ColIndex
+        If row <= 0 OrElse Not ColumnasEditables.Contains(col) Then Exit Sub
+
+        Dim id As Integer = CInt(Val(grid(row, COL_ID).Text))
+        Dim valor As String = grid(row, col).Text.Trim()
+
+        Try
+            Dim c As Comitente = comitenteRepositorio.ObtenerComitentePorId(id)
+            If c Is Nothing Then
+                MessageBox.Show("El comitente ya no existe.", "Comitentes")
+                Exit Sub
+            End If
+
+            Select Case col
+                Case COL_DIRECCION : c.Direccion = valor
+                Case COL_LOCALIDAD : c.Localidad = valor
+                Case COL_CPOSTAL : c.CPostal = valor
+                Case COL_TELEFONO : c.telefono = valor
+            End Select
+
+            comitenteRepositorio.GuardarComitente(c)
+            ActualizarListaEnMemoria(c)
+            CargarFilaComitente(row, c)
+
+        Catch ex As MySqlException
+            MostrarErrorBD(ex)
+            Dim anterior As Comitente = listaComitentes.Find(Function(x) x.Id = id)
+            If anterior IsNot Nothing Then CargarFilaComitente(row, anterior)
+        End Try
 
     End Sub
 
@@ -425,6 +482,12 @@ Public Class frmComitentesAdm
     '=========================
 
     Protected Overrides Function ProcessCmdKey(ByRef msg As Message, keyData As Keys) As Boolean
+
+        If keyData = Keys.Escape AndAlso grid.CurrentCell.IsEditing Then
+            grid.CurrentCell.CancelEdit()
+            Return True
+        End If
+
         Select Case keyData
             Case Keys.Control Or Keys.N
                 btnNuevo.PerformClick()

@@ -12,10 +12,8 @@ Public Class frm_Main
     Private pnlContenido As Panel
     Private pnlPie As Panel
 
-    Private lblTitulo As Label
     Private lblFecha As Label
     Private lblHora As Label
-    Private ReadOnly colorPrimario As Color = Color.FromArgb(28, 55, 78)
 
     Private WithEvents tmrHora As New Timer
 
@@ -30,6 +28,8 @@ Public Class frm_Main
     End Sub
     Private Sub ConfigurarFormulario()
 
+
+        AplicarEstiloFormulario(Me)
         Me.Text = "Cypres - Módulo Licitaciones"
         Dim workArea = Screen.PrimaryScreen.WorkingArea
         Me.WindowState = FormWindowState.Normal
@@ -38,13 +38,12 @@ Public Class frm_Main
             CInt(workArea.Height * 0.85))
         Me.StartPosition = FormStartPosition.CenterScreen
         Me.MinimumSize = New Size(1000, 650)
-        Me.BackColor = Color.White
         Me.StartPosition = FormStartPosition.CenterScreen
 
-        CrearEncabezado()
+        ArmarEncabezado()
         CrearMenuLateral()
         CrearContenido()
-        CrearPie()
+        ArmarPie()
 
         IniciarReloj()
 
@@ -58,35 +57,25 @@ Public Class frm_Main
         lblFecha.Left = pnlEncabezado.ClientSize.Width - lblFecha.Width - 20
         lblFecha.Top = 38
     End Sub
-    Private Sub CrearEncabezado()
 
-        pnlEncabezado = New Panel With {
-            .Dock = DockStyle.Top,
-            .Height = 70,
-            .BackColor = colorPrimario
-        }
 
-        lblTitulo = New Label With {
-            .Text = "CYPRES - Módulo Licitaciones",
-            .Font = New Font("Segoe UI", 18, FontStyle.Bold),
-            .ForeColor = Color.White,
-            .AutoSize = True,
-            .Location = New Point(20, 18)
-        }
+    Private Sub ArmarEncabezado()
+
+        pnlEncabezado = mEstilo.CrearEncabezado("CYPRES - Módulo Licitaciones")
+        pnlEncabezado.Height = 70
 
         lblFecha = New Label With {
-            .Font = New Font("Segoe UI", 10),
-            .ForeColor = Color.WhiteSmoke,
-            .AutoSize = True
-        }
+        .Font = New Font("Segoe UI", 10),
+        .ForeColor = Color.WhiteSmoke,
+        .AutoSize = True
+    }
 
         lblHora = New Label With {
-            .Font = New Font("Segoe UI", 12, FontStyle.Bold),
-            .ForeColor = Color.White,
-            .AutoSize = True
-        }
+        .Font = New Font("Segoe UI", 12, FontStyle.Bold),
+        .ForeColor = Color.White,
+        .AutoSize = True
+    }
 
-        pnlEncabezado.Controls.Add(lblTitulo)
         pnlEncabezado.Controls.Add(lblFecha)
         pnlEncabezado.Controls.Add(lblHora)
 
@@ -95,12 +84,14 @@ Public Class frm_Main
         Me.Controls.Add(pnlEncabezado)
 
     End Sub
+
+
     Private Sub CrearMenuLateral()
 
         pnlMenu = New Panel With {
             .Dock = DockStyle.Left,
             .Width = 220,
-            .BackColor = colorPrimario
+            .BackColor = ColorPrimario
         }
 
         Dim lblMenu As New Label With {
@@ -254,7 +245,7 @@ Public Class frm_Main
             boton.TextAlign = ContentAlignment.MiddleLeft
             boton.Padding = New Padding(18, 0, 0, 0)
             boton.FlatAppearance.BorderSize = 0
-            boton.FlatAppearance.MouseOverBackColor = Color.FromArgb(45, 75, 105)
+            boton.FlatAppearance.MouseOverBackColor = ColorPrimarioHover
         End If
 
         Return boton
@@ -446,39 +437,10 @@ Public Class frm_Main
         Return btn
 
     End Function
-    Private Sub CrearPie()
+    Private Sub ArmarPie()
 
-        pnlPie = New Panel With {
-            .Dock = DockStyle.Bottom,
-            .Height = 38,
-            .BackColor = colorPrimario
-        }
-
-        Dim lblSistema As New Label With {
-            .Text = "Cypres - Sistema de Gestión de Costos y Presupuestos",
-            .ForeColor = Color.Gainsboro,
-            .Font = New Font("Segoe UI", 9),
-            .AutoSize = True,
-            .Location = New Point(20, 10)
-        }
-
-        Dim lblVersion As New Label With {
-            .Text = "Módulo Licitaciones | Versión 1.0.0",
-            .ForeColor = Color.Gainsboro,
-            .Font = New Font("Segoe UI", 9),
-            .AutoSize = True
-        }
-
-        pnlPie.Controls.Add(lblSistema)
-        pnlPie.Controls.Add(lblVersion)
-
-        AddHandler pnlPie.Resize,
-            Sub()
-
-                lblVersion.Left = pnlPie.ClientSize.Width - lblVersion.Width - 20
-                lblVersion.Top = 10
-
-            End Sub
+        pnlPie = mEstilo.CrearPie("Cypres - Sistema de Gestión de Costos y Presupuestos",
+                                  "Módulo Licitaciones | Versión 1.0.0")
 
         Me.Controls.Add(pnlPie)
 
